@@ -12,17 +12,30 @@ const router = express.Router();
 // One shared pool serves all requests. Each request borrows a connection
 // and releases it afterward. Do not end the pool after each insert.
 // ============================================================================
-if (!process.env.DB_NAME || !process.env.DB_PASSWORD) {
-    throw new Error(
-        "Set DB_NAME and DB_PASSWORD before starting index.js."
-    );
+// ============================================================================
+// 1. DATABASE POOL
+// Configure database connection through environment variables.
+// Compatible with Oracle HeatWave, AWS Aurora and standard MySQL.
+// ============================================================================
+
+const requiredVariables = [
+    "DB_HOST",
+    "DB_USER",
+    "DB_NAME",
+    "DB_PASSWORD"
+];
+
+for (const variable of requiredVariables) {
+    if (!process.env[variable]) {
+        throw new Error(
+            `Missing required environment variable: ${variable}`
+        );
+    }
 }
 
 const pool = mysql.createPool({
-    host:
-        process.env.DB_HOST ||
-        "ardsensor-dn.cnmi82ki8tut.us-east-2.rds.amazonaws.com",
-    user: process.env.DB_USER || "admin",
+    host: process.env.DB_HOST || "10.0.1.84",
+    user: process.env.DB_USER || "gimmadmin",
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     port: 3306,
