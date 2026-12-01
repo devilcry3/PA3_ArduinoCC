@@ -89,6 +89,12 @@ router.post("/", async (req, res) => {
         acknowledgePair(res, reportKey, false);
 
         // Dispatch notification independently.
+        //         The notification function still executes, but Express doesn't wait for it to finish.
+        // This is appropriate here because:
+        // - The database transaction has already completed.
+        // - The database connection has already been released.
+        // - The Arduino has already been acknowledged.
+        // - dispatchBaselineAlert() handles notification failures internally.
         void dispatchBaselineAlert(
             readings,
             result.previousBaselines
