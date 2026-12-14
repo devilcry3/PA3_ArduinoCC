@@ -7,11 +7,13 @@ import express from "express";
 
 import insertRouter from "./routes/insert.js";
 import notifyRouter from "./routes/notify.js";
+import dashboardRouter from "./routes/dashboardRoutes.js";
 
 const app = express();
 
 app.use(express.json({ limit: "16kb" }));
 app.use(express.static("public"));
+app.use("/api/dashboard", dashboardRouter);
 
 // ============================================================================
 // 2. ROUTES
@@ -53,5 +55,8 @@ app.listen(3000, () => {
     console.log("Server running on port 3000");
     console.log("Sound reports: POST /api/sensor");
     console.log("Notifications: POST /api/notify");
+    console.log("Session summaries: GET /api/dashboard/summary");
+    console.log("Available sessions: GET /api/dashboard/sessions");
+    console.log("Timeline readings: GET /api/dashboard/timeline");
 
 });
