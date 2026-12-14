@@ -3,6 +3,9 @@ import "dotenv/config";
 import { sendSMS } from "./twilio.js";
 import { sendTelegram } from "./telegram.js";
 
+	// Acts as a centralized notification interface, selecting Twilio, 
+    // Telegram, or both based on the requested provider or default configuration.
+
 // Select and send a notification
 export async function sendNotification(
     message,

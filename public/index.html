@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound monitor · sample dashboard</title>
+  <link rel="stylesheet" href="./dashboard.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+    crossorigin="anonymous"></script>
+
+</head>
+
+<body>
+  <main data-view="averages" id="desk">
+    <header>
+      <div>
+        <small>GIMM 340 / Arduino sound monitoring</small>
+        <h1>Recording sessions</h1>
+      </div>
+      <label>
+        Sample data
+        <select id="source">
+          <option value="full">Four simulated sessions</option>
+          <option value="one">One simulated sensor row</option>
+        </select>
+      </label>
+    </header>
+
+    <nav role="tablist" aria-label="Sound graphs">
+      <button role="tab" id="averages" aria-controls="panel">Average baseline</button>
+      <button role="tab" id="changes" aria-controls="panel">Baseline changes</button>
+      <button role="tab" id="timeline" aria-controls="panel">Timeline</button>
+    </nav>
+
+    <section class="panel" role="tabpanel" id="panel" tabindex="0">
+      <div class="row">
+        <h2 id="title"></h2>
+        <div class="legend">
+          <span class="blue">● A0</span>
+          <span class="rust">▲ A5</span>
+        </div>
+      </div>
+      <p id="description"></p>
+      <div class="tools" id="controls" hidden>
+        <label>Recording session <select id="session"></select></label>
+        <label>
+          Report window
+          <select id="limit">
+            <option value="10">Last 10 reports</option>
+            <option value="25">Last 25 reports</option>
+            <option value="all" selected>All reports</option>
+          </select>
+        </label>
+      </div>
+      <div class="card">
+        <div class="unit" id="unit"></div>
+        <svg role="img" id="plot"></svg>
+        <p id="note"></p>
+      </div>
+      <div class="card tablewrap">
+        <table>
+          <caption id="caption"></caption>
+          <thead id="head"></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initDashboard } from "./dashboard.js";
+    initDashboard();
+  </script>
+</body>
+
+</html>

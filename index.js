@@ -11,6 +11,7 @@ import notifyRouter from "./routes/notify.js";
 const app = express();
 
 app.use(express.json({ limit: "16kb" }));
+app.use(express.static("public"));
 
 // ============================================================================
 // 2. ROUTES
