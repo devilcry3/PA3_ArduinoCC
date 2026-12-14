@@ -759,9 +759,9 @@ function horizontalAxis(rows, grid) {
         ? (left + right) / 2
 
         : left + 7 +
-            (right - left - 14) *
-            (n - from) /
-            (to - from);
+        (right - left - 14) *
+        (n - from) /
+        (to - from);
 
     const ticks = [from, to];
 
@@ -769,12 +769,12 @@ function horizontalAxis(rows, grid) {
     if (
 
         right - left >
-            (axis === "report_number" ? 180 : 310)
+        (axis === "report_number" ? 180 : 310)
 
         &&
 
         Math.abs(to - from) >=
-            (recorded ? 2000 : 2)
+        (recorded ? 2000 : 2)
 
     ) {
 
@@ -984,39 +984,73 @@ function enableReadingHover(points) {
         );
 
         // Display the exact RMS reading
-        tip.textContent = rms(active.value);
+// Display the exact RMS reading and selected horizontal value
+const axis = $("axis").value;
 
-        tip.style.backgroundColor = active.color;
+const row = active.row;
 
-        tip.hidden = false;
+// Default horizontal axis information
+let xLabel = "Report " + row.report_number;
 
-        // Prevent tooltip from extending beyond graph
-        const margin = tip.offsetWidth / 2 + 2;
+// Display elapsed time relative to session start
+if (axis === "elapsed_seconds") {
 
-        const position = Math.max(
+    xLabel = "Elapsed " + elapsedLabel(row.elapsed_seconds);
 
-            margin,
+}
 
-            Math.min(
-                plot.clientWidth - margin,
-                active.x
-            )
+// Display recorded date and local time
+else if (axis === "recorded_at") {
 
-        );
+    xLabel = "Local " + localDate(row.recorded_at);
 
-        tip.style.left = position + "px";
+}
 
-        tip.style.top = (
+// Build two-line tooltip with microphone, RMS and X-axis value
+tip.replaceChildren(
 
-            active.y < 38
+    active.mic + " · RMS " + rms(active.value),
 
-                ? active.y + 10
+    document.createElement("br"),
 
-                : active.y - 37
+    xLabel
 
-        ) + "px";
+);
 
-    }
+// Match tooltip color to the selected microphone
+tip.style.backgroundColor = active.color;
+
+tip.hidden = false;
+
+// Prevent tooltip from extending beyond graph
+const margin = tip.offsetWidth / 2 + 2;
+
+const position = Math.max(
+
+    margin,
+
+    Math.min(
+        plot.clientWidth - margin,
+        active.x
+    )
+
+);
+
+// Calculate position using actual tooltip height
+const above = active.y - tip.offsetHeight - 10;
+
+tip.style.left = position + "px";
+
+// Position below the marker if insufficient space exists above
+tip.style.top = (
+
+    above >= 0
+
+        ? above
+
+        : active.y + 10
+
+) + "px";
 
     plot.onpointermove = plot.onpointerdown = show;
 
@@ -1107,14 +1141,14 @@ function drawTimeline() {
             index === 0
 
                 ? "M " +
-                    x(r) +
-                    " " +
-                    y(r.baseline_rms_adc)
+                x(r) +
+                " " +
+                y(r.baseline_rms_adc)
 
                 : "H " +
-                    x(r) +
-                    " V " +
-                    y(r.baseline_rms_adc)
+                x(r) +
+                " V " +
+                y(r.baseline_rms_adc)
 
         ).join(" ");
 
@@ -1205,12 +1239,13 @@ function drawTimeline() {
 
                 : svg("polygon", {
 
-                    points: `${px},${py-size-1} ${px+size+0.5},${py+size} ${px-size-0.5},${py+size}`,
+                    points: `${px},${py - size - 1} ${px + size + 0.5},${py + size} ${px - size - 0.5},${py + size}`,
 
                     fill: mic.color
 
                 });
 
+            // Store marker information for hover effects
             // Store marker information for hover effects
             points.push({
 
@@ -1222,7 +1257,13 @@ function drawTimeline() {
 
                 value: row.rms_adc,
 
-                color: mic.color
+                color: mic.color,
+
+                // Retain original reading information
+                row,
+
+                // Retain microphone display name
+                mic: mic.name
 
             });
 
