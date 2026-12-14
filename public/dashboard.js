@@ -984,598 +984,598 @@ function enableReadingHover(points) {
         );
 
         // Display the exact RMS reading
-// Display the exact RMS reading and selected horizontal value
-const axis = $("axis").value;
+        // Display the exact RMS reading and selected horizontal value
+        const axis = $("axis").value;
 
-const row = active.row;
+        const row = active.row;
 
-// Default horizontal axis information
-let xLabel = "Report " + row.report_number;
+        // Default horizontal axis information
+        let xLabel = "Report " + row.report_number;
 
-// Display elapsed time relative to session start
-if (axis === "elapsed_seconds") {
+        // Display elapsed time relative to session start
+        if (axis === "elapsed_seconds") {
 
-    xLabel = "Elapsed " + elapsedLabel(row.elapsed_seconds);
+            xLabel = "Elapsed " + elapsedLabel(row.elapsed_seconds);
 
-}
+        }
 
-// Display recorded date and local time
-else if (axis === "recorded_at") {
+        // Display recorded date and local time
+        else if (axis === "recorded_at") {
 
-    xLabel = "Local " + localDate(row.recorded_at);
+            xLabel = "Local " + localDate(row.recorded_at);
 
-}
+        }
 
-// Build two-line tooltip with microphone, RMS and X-axis value
-tip.replaceChildren(
+        // Build two-line tooltip with microphone, RMS and X-axis value
+        tip.replaceChildren(
 
-    active.mic + " · RMS " + rms(active.value),
+            active.mic + " · RMS " + rms(active.value),
 
-    document.createElement("br"),
+            document.createElement("br"),
 
-    xLabel
-
-);
-
-// Match tooltip color to the selected microphone
-tip.style.backgroundColor = active.color;
-
-tip.hidden = false;
-
-// Prevent tooltip from extending beyond graph
-const margin = tip.offsetWidth / 2 + 2;
-
-const position = Math.max(
-
-    margin,
-
-    Math.min(
-        plot.clientWidth - margin,
-        active.x
-    )
-
-);
-
-// Calculate position using actual tooltip height
-const above = active.y - tip.offsetHeight - 10;
-
-tip.style.left = position + "px";
-
-// Position below the marker if insufficient space exists above
-tip.style.top = (
-
-    above >= 0
-
-        ? above
-
-        : active.y + 10
-
-) + "px";
-
-    plot.onpointermove = plot.onpointerdown = show;
-
-    plot.onpointerleave = plot.onpointercancel = hide;
-
-}
-
-
-// =========================================
-// Dynamic timeline visualization
-// =========================================
-
-function drawTimeline() {
-
-    const rows = timeline.readings;
-
-    // Count unique reports independently from readings
-    const reports = new Set(
-
-        rows.map(r => r.report_number)
-
-    );
-
-    $("count").textContent =
-
-        quantity(reports.size, "report") +
-
-        " · " +
-
-        quantity(rows.length, "reading");
-
-    // Determine maximum vertical graph value
-    const maximum = rows.reduce(
-
-        (max, r) => Math.max(
-
-            max,
-
-            r.rms_adc,
-
-            r.baseline_rms_adc
-
-        ),
-
-        0
-
-    );
-
-    const grid = drawGrid(maximum, false, 280);
-
-    const x = horizontalAxis(rows, grid);
-
-    const y = grid.y;
-
-    const points = [];
-
-    const stats = [];
-
-    // Reduce marker size for larger datasets
-    const size = reports.size > 300 ? 2 : 4;
-
-    // Draw each microphone independently
-    for (const mic of microphones) {
-
-        const series = rows.filter(
-
-            r => r.sensor_id === mic.id
+            xLabel
 
         );
 
-        if (!series.length) {
+        // Match tooltip color to the selected microphone
+        tip.style.backgroundColor = active.color;
 
-            continue;
+        tip.hidden = false;
 
-        }
+        // Prevent tooltip from extending beyond graph
+        const margin = tip.offsetWidth / 2 + 2;
 
-        // Preserve chronological baseline transitions
-        // when displaying a descending horizontal axis
-        if (timeline.descending) {
+        const position = Math.max(
 
-            series.reverse();
+            margin,
 
-        }
-
-        // Construct stepped baseline
-        const path = series.map((r, index) =>
-
-            index === 0
-
-                ? "M " +
-                x(r) +
-                " " +
-                y(r.baseline_rms_adc)
-
-                : "H " +
-                x(r) +
-                " V " +
-                y(r.baseline_rms_adc)
-
-        ).join(" ");
-
-        // Handle a single report
-        if (series.length === 1) {
-
-            const row = series[0];
-
-            svg("line", {
-
-                x1: x(row) - 9,
-
-                x2: x(row) + 9,
-
-                y1: y(row.baseline_rms_adc),
-
-                y2: y(row.baseline_rms_adc),
-
-                stroke: mic.color,
-
-                "stroke-width": 2.4
-
-            });
-
-        } else {
-
-            svg("path", {
-
-                d: path,
-
-                fill: "none",
-
-                stroke: mic.color,
-
-                "stroke-width": 2.4
-
-            });
-
-        }
-
-        // Initialize numerical statistics
-        let lowest = Infinity;
-
-        let highest = -Infinity;
-
-        let sum = 0;
-
-        // Draw individual microphone readings
-        for (const row of series) {
-
-            lowest = Math.min(
-
-                lowest,
-
-                row.min_rms_adc
-
-            );
-
-            highest = Math.max(
-
-                highest,
-
-                row.max_rms_adc
-
-            );
-
-            sum += row.rms_adc;
-
-            const px = x(row);
-
-            const py = y(row.rms_adc);
-
-            // A0 uses circles
-            // A5 uses triangles
-            const marker = mic.id === "mic_a0"
-
-                ? svg("circle", {
-
-                    cx: px,
-
-                    cy: py,
-
-                    r: size,
-
-                    fill: mic.color
-
-                })
-
-                : svg("polygon", {
-
-                    points: `${px},${py - size - 1} ${px + size + 0.5},${py + size} ${px - size - 0.5},${py + size}`,
-
-                    fill: mic.color
-
-                });
-
-            // Store marker information for hover effects
-            // Store marker information for hover effects
-            points.push({
-
-                marker,
-
-                x: px,
-
-                y: py,
-
-                value: row.rms_adc,
-
-                color: mic.color,
-
-                // Retain original reading information
-                row,
-
-                // Retain microphone display name
-                mic: mic.name
-
-            });
-
-        }
-
-        // Store statistics for the selected readings
-        stats.push([
-
-            mic.name,
-
-            rms(lowest),
-
-            rms(sum / series.length),
-
-            rms(highest)
-
-        ]);
-
-    }
-
-    enableReadingHover(points);
-
-    // Display statistics beneath the graph
-    table(
-
-        "Visible readings in RMS ADC counts",
-
-        [
-            "Mic",
-            "Lowest",
-            "Average RMS",
-            "Highest"
-        ],
-
-        stats
-
-    );
-
-}
-
-
-// =========================================
-// Render selected visualization
-// =========================================
-
-function render() {
-
-    const dynamic = view === "timeline";
-
-    const changes = view === "changes";
-
-    const plot = $("plot");
-
-    // Clear previous hover events and graph elements
-    plot.onpointermove = plot.onpointerdown = null;
-
-    plot.onpointerleave = plot.onpointercancel = null;
-
-    $("tip").hidden = true;
-
-    plot.replaceChildren();
-
-    $("viewport").scrollLeft = 0;
-
-    // Update graph title
-    $("title").textContent = dynamic
-
-        ? "Readings against baseline"
-
-        : changes
-
-            ? "Baseline changes by session"
-
-            : "Average baseline by session";
-
-    // Update graph description
-    $("description").textContent = dynamic
-
-        ? "Steps show the baseline. Hover over a marker or tap it for the exact RMS reading."
-
-        : changes
-
-            ? "Each bar counts the baseline adjustments recorded by one microphone."
-
-            : "Each pair of bars compares the two microphones during the same recording.";
-
-    // Update measurement units
-    $("unit").textContent = changes
-
-        ? "Recorded changes"
-
-        : "Sound level · RMS ADC counts";
-
-    // Show filter controls only for the timeline
-    $("controls").hidden = !dynamic;
-
-    // Show only the selected microphone legends
-    $("key0").hidden =
-
-        dynamic && $("sensor").value === "mic_a5";
-
-    $("key5").hidden =
-
-        dynamic && $("sensor").value === "mic_a0";
-
-    // Determine applicable notification
-    const notice = $("notice");
-
-    const message = dynamic
-
-        ? timelineStatus
-
-        : summaryStatus;
-
-    notice.textContent = message;
-
-    notice.hidden = !message;
-
-    const failed = dynamic
-
-        ? timelineError
-
-        : summaryError;
-
-    notice.className = failed
-
-        ? "error"
-
-        : dynamic && timeline
-
-            ? "warning"
-
-            : "info";
-
-    // Avoid rendering graphs with empty datasets
-    const empty = dynamic
-
-        ? !timeline?.readings.length
-
-        : !groups.length;
-
-    $("chart").hidden = $("results").hidden = empty;
-
-    if (empty) {
-
-        return;
-
-    }
-
-    // Draw the requested graph
-    if (dynamic) {
-
-        drawTimeline();
-
-    } else {
-
-        drawSummary(changes);
-
-    }
-
-}
-
-
-// =========================================
-// Handle visualization tab selection
-// =========================================
-
-function selectView(id) {
-
-    view = id;
-
-    $("desk").dataset.view = id;
-
-    $("panel").setAttribute(
-
-        "aria-labelledby",
-
-        id
-
-    );
-
-    for (const tab of tabs) {
-
-        tab.setAttribute(
-
-            "aria-selected",
-
-            String(tab.id === id)
+            Math.min(
+                plot.clientWidth - margin,
+                active.x
+            )
 
         );
 
-        tab.tabIndex = tab.id === id ? 0 : -1;
+        // Calculate position using actual tooltip height
+        const above = active.y - tip.offsetHeight - 10;
+
+        tip.style.left = position + "px";
+
+        // Position below the marker if insufficient space exists above
+        tip.style.top = (
+
+            above >= 0
+
+                ? above
+
+                : active.y + 10
+
+        ) + "px";
+
+        plot.onpointermove = plot.onpointerdown = show;
+
+        plot.onpointerleave = plot.onpointercancel = hide;
 
     }
 
-    if (view === "timeline") {
 
-        showTimeline();
+    // =========================================
+    // Dynamic timeline visualization
+    // =========================================
 
-    } else {
+    function drawTimeline() {
 
-        render();
+        const rows = timeline.readings;
 
-    }
+        // Count unique reports independently from readings
+        const reports = new Set(
 
-}
+            rows.map(r => r.report_number)
 
+        );
 
-// =========================================
-// Initialize dashboard
-// =========================================
+        $("count").textContent =
 
-export function initDashboard() {
+            quantity(reports.size, "report") +
 
-    // Establish mouse and keyboard tab navigation
-    tabs.forEach((tab, index) => {
+            " · " +
 
-        tab.onclick = () => selectView(tab.id);
+            quantity(rows.length, "reading");
 
-        tab.onkeydown = event => {
+        // Determine maximum vertical graph value
+        const maximum = rows.reduce(
 
-            const destinations = {
+            (max, r) => Math.max(
 
-                ArrowRight: (index + 1) % tabs.length,
+                max,
 
-                ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                r.rms_adc,
 
-                Home: 0,
+                r.baseline_rms_adc
 
-                End: tabs.length - 1
+            ),
 
-            };
+            0
 
-            const next = tabs[destinations[event.key]];
+        );
 
-            if (!next) {
+        const grid = drawGrid(maximum, false, 280);
 
-                return;
+        const x = horizontalAxis(rows, grid);
+
+        const y = grid.y;
+
+        const points = [];
+
+        const stats = [];
+
+        // Reduce marker size for larger datasets
+        const size = reports.size > 300 ? 2 : 4;
+
+        // Draw each microphone independently
+        for (const mic of microphones) {
+
+            const series = rows.filter(
+
+                r => r.sensor_id === mic.id
+
+            );
+
+            if (!series.length) {
+
+                continue;
 
             }
 
-            event.preventDefault();
+            // Preserve chronological baseline transitions
+            // when displaying a descending horizontal axis
+            if (timeline.descending) {
 
-            next.focus();
+                series.reverse();
 
-            selectView(next.id);
+            }
 
-        };
+            // Construct stepped baseline
+            const path = series.map((r, index) =>
 
-    });
+                index === 0
 
-    // Handle dropdown selection changes
-    for (const id of ["session", "sensor", "mode"]) {
+                    ? "M " +
+                    x(r) +
+                    " " +
+                    y(r.baseline_rms_adc)
 
-        $(id).onchange = changeSelection;
+                    : "H " +
+                    x(r) +
+                    " V " +
+                    y(r.baseline_rms_adc)
+
+            ).join(" ");
+
+            // Handle a single report
+            if (series.length === 1) {
+
+                const row = series[0];
+
+                svg("line", {
+
+                    x1: x(row) - 9,
+
+                    x2: x(row) + 9,
+
+                    y1: y(row.baseline_rms_adc),
+
+                    y2: y(row.baseline_rms_adc),
+
+                    stroke: mic.color,
+
+                    "stroke-width": 2.4
+
+                });
+
+            } else {
+
+                svg("path", {
+
+                    d: path,
+
+                    fill: "none",
+
+                    stroke: mic.color,
+
+                    "stroke-width": 2.4
+
+                });
+
+            }
+
+            // Initialize numerical statistics
+            let lowest = Infinity;
+
+            let highest = -Infinity;
+
+            let sum = 0;
+
+            // Draw individual microphone readings
+            for (const row of series) {
+
+                lowest = Math.min(
+
+                    lowest,
+
+                    row.min_rms_adc
+
+                );
+
+                highest = Math.max(
+
+                    highest,
+
+                    row.max_rms_adc
+
+                );
+
+                sum += row.rms_adc;
+
+                const px = x(row);
+
+                const py = y(row.rms_adc);
+
+                // A0 uses circles
+                // A5 uses triangles
+                const marker = mic.id === "mic_a0"
+
+                    ? svg("circle", {
+
+                        cx: px,
+
+                        cy: py,
+
+                        r: size,
+
+                        fill: mic.color
+
+                    })
+
+                    : svg("polygon", {
+
+                        points: `${px},${py - size - 1} ${px + size + 0.5},${py + size} ${px - size - 0.5},${py + size}`,
+
+                        fill: mic.color
+
+                    });
+
+                // Store marker information for hover effects
+                // Store marker information for hover effects
+                points.push({
+
+                    marker,
+
+                    x: px,
+
+                    y: py,
+
+                    value: row.rms_adc,
+
+                    color: mic.color,
+
+                    // Retain original reading information
+                    row,
+
+                    // Retain microphone display name
+                    mic: mic.name
+
+                });
+
+            }
+
+            // Store statistics for the selected readings
+            stats.push([
+
+                mic.name,
+
+                rms(lowest),
+
+                rms(sum / series.length),
+
+                rms(highest)
+
+            ]);
+
+        }
+
+        enableReadingHover(points);
+
+        // Display statistics beneath the graph
+        table(
+
+            "Visible readings in RMS ADC counts",
+
+            [
+                "Mic",
+                "Lowest",
+                "Average RMS",
+                "Highest"
+            ],
+
+            stats
+
+        );
 
     }
 
-    // Handle numerical input changes
-    for (const id of [
 
-        "limit",
+    // =========================================
+    // Render selected visualization
+    // =========================================
 
-        "startReport",
+    function render() {
 
-        "endReport"
+        const dynamic = view === "timeline";
 
-    ]) {
+        const changes = view === "changes";
 
-        $(id).oninput = changeSelection;
+        const plot = $("plot");
 
-    }
+        // Clear previous hover events and graph elements
+        plot.onpointermove = plot.onpointerdown = null;
 
-    // Changing the horizontal axis only redraws
-    // the existing data without another SQL query
-    $("axis").onchange = render;
+        plot.onpointerleave = plot.onpointercancel = null;
 
-    // Retrieve readings when Apply filters is pressed
-    $("controls").onsubmit = event => {
+        $("tip").hidden = true;
 
-        event.preventDefault();
+        plot.replaceChildren();
 
-        loadTimeline();
+        $("viewport").scrollLeft = 0;
 
-    };
+        // Update graph title
+        $("title").textContent = dynamic
 
-    // Redraw graphs when browser width changes
-    let frame;
+            ? "Readings against baseline"
 
-    let lastWidth = window.innerWidth;
+            : changes
 
-    window.addEventListener("resize", () => {
+                ? "Baseline changes by session"
 
-        if (lastWidth === window.innerWidth) {
+                : "Average baseline by session";
+
+        // Update graph description
+        $("description").textContent = dynamic
+
+            ? "Steps show the baseline. Hover over a marker or tap it for the exact RMS reading."
+
+            : changes
+
+                ? "Each bar counts the baseline adjustments recorded by one microphone."
+
+                : "Each pair of bars compares the two microphones during the same recording.";
+
+        // Update measurement units
+        $("unit").textContent = changes
+
+            ? "Recorded changes"
+
+            : "Sound level · RMS ADC counts";
+
+        // Show filter controls only for the timeline
+        $("controls").hidden = !dynamic;
+
+        // Show only the selected microphone legends
+        $("key0").hidden =
+
+            dynamic && $("sensor").value === "mic_a5";
+
+        $("key5").hidden =
+
+            dynamic && $("sensor").value === "mic_a0";
+
+        // Determine applicable notification
+        const notice = $("notice");
+
+        const message = dynamic
+
+            ? timelineStatus
+
+            : summaryStatus;
+
+        notice.textContent = message;
+
+        notice.hidden = !message;
+
+        const failed = dynamic
+
+            ? timelineError
+
+            : summaryError;
+
+        notice.className = failed
+
+            ? "error"
+
+            : dynamic && timeline
+
+                ? "warning"
+
+                : "info";
+
+        // Avoid rendering graphs with empty datasets
+        const empty = dynamic
+
+            ? !timeline?.readings.length
+
+            : !groups.length;
+
+        $("chart").hidden = $("results").hidden = empty;
+
+        if (empty) {
 
             return;
 
         }
 
-        lastWidth = window.innerWidth;
+        // Draw the requested graph
+        if (dynamic) {
 
-        cancelAnimationFrame(frame);
+            drawTimeline();
 
-        frame = requestAnimationFrame(render);
+        } else {
 
-    });
+            drawSummary(changes);
 
-    // Set initial visualization and retrieve database data
-    selectView("averages");
+        }
 
-    loadSummaries();
+    }
 
-    loadSessions();
 
-}
+    // =========================================
+    // Handle visualization tab selection
+    // =========================================
+
+    function selectView(id) {
+
+        view = id;
+
+        $("desk").dataset.view = id;
+
+        $("panel").setAttribute(
+
+            "aria-labelledby",
+
+            id
+
+        );
+
+        for (const tab of tabs) {
+
+            tab.setAttribute(
+
+                "aria-selected",
+
+                String(tab.id === id)
+
+            );
+
+            tab.tabIndex = tab.id === id ? 0 : -1;
+
+        }
+
+        if (view === "timeline") {
+
+            showTimeline();
+
+        } else {
+
+            render();
+
+        }
+
+    }
+
+
+    // =========================================
+    // Initialize dashboard
+    // =========================================
+
+    export function initDashboard() {
+
+        // Establish mouse and keyboard tab navigation
+        tabs.forEach((tab, index) => {
+
+            tab.onclick = () => selectView(tab.id);
+
+            tab.onkeydown = event => {
+
+                const destinations = {
+
+                    ArrowRight: (index + 1) % tabs.length,
+
+                    ArrowLeft: (index + tabs.length - 1) % tabs.length,
+
+                    Home: 0,
+
+                    End: tabs.length - 1
+
+                };
+
+                const next = tabs[destinations[event.key]];
+
+                if (!next) {
+
+                    return;
+
+                }
+
+                event.preventDefault();
+
+                next.focus();
+
+                selectView(next.id);
+
+            };
+
+        });
+
+        // Handle dropdown selection changes
+        for (const id of ["session", "sensor", "mode"]) {
+
+            $(id).onchange = changeSelection;
+
+        }
+
+        // Handle numerical input changes
+        for (const id of [
+
+            "limit",
+
+            "startReport",
+
+            "endReport"
+
+        ]) {
+
+            $(id).oninput = changeSelection;
+
+        }
+
+        // Changing the horizontal axis only redraws
+        // the existing data without another SQL query
+        $("axis").onchange = render;
+
+        // Retrieve readings when Apply filters is pressed
+        $("controls").onsubmit = event => {
+
+            event.preventDefault();
+
+            loadTimeline();
+
+        };
+
+        // Redraw graphs when browser width changes
+        let frame;
+
+        let lastWidth = window.innerWidth;
+
+        window.addEventListener("resize", () => {
+
+            if (lastWidth === window.innerWidth) {
+
+                return;
+
+            }
+
+            lastWidth = window.innerWidth;
+
+            cancelAnimationFrame(frame);
+
+            frame = requestAnimationFrame(render);
+
+        });
+
+        // Set initial visualization and retrieve database data
+        selectView("averages");
+
+        loadSummaries();
+
+        loadSessions();
+
+    }
