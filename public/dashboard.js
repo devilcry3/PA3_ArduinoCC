@@ -1819,7 +1819,8 @@ function drawDeviations() {
         "Positive values represent readings above baseline, while " +
         "negative values represent readings below baseline." +
         "The calculation uses the baseline associated with each individual report, accounting for automatic " +
-        "baseline adjustments. which can be represented by           Deviation = [(RMS - Baseline) / Baseline] * 100";
+        "baseline adjustments. which can be represented by ";+
+        "Deviation = [(RMS - Baseline) / Baseline] * 100";
 
     $("unit").textContent =
         "RMS change from baseline (%)";
