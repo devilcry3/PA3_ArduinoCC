@@ -2137,17 +2137,7 @@ $("description").textContent =
 // Draw horizontal elapsed time scale
 // =====================================
 
-label(
 
-    x(0),
-
-    287,
-
-    "00:00:00",
-
-    "start"
-
-);
 
 if (duration) {
 
