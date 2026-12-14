@@ -1810,17 +1810,25 @@ function drawDeviations() {
         "Percentage above baseline";
 
     // Explain percentage deviation and combined session timing
+// Explain percentage deviation and combined session timing
+$("description").textContent =
+    "Displays the percentage difference between each recorded " +
+    "RMS reading and its corresponding baseline across all " +
+    "recording sessions. Each session begins at zero elapsed time. " +
+    "Positive values represent readings above baseline, while " +
+    "negative values represent readings below baseline. " +
+    "The calculation uses the baseline associated with each " +
+    "individual report, accounting for automatic baseline adjustments.";
 
-    $("description").textContent =
+// Display the mathematical equation on a separate line
+const equation = document.createElement("span");
 
-        "Displays the percentage difference between each recorded " +
-        "RMS reading and its corresponding baseline across all " +
-        "recording sessions. Each session begins at zero elapsed time. " +
-        "Positive values represent readings above baseline, while " +
-        "negative values represent readings below baseline." +
-        "The calculation uses the baseline associated with each individual report, accounting for automatic " +
-        "baseline adjustments. which can be represented by ";+
-        "Deviation = [(RMS - Baseline) / Baseline] * 100";
+equation.className = "deviationFormula";
+
+equation.textContent =
+    "Deviation (%) = [(RMS − Baseline) / Baseline] × 100";
+
+$("description").append(equation);
 
     $("unit").textContent =
         "RMS change from baseline (%)";
