@@ -696,7 +696,6 @@ function drawSummary(changes) {
 
 }
 
-
 // =========================================
 // Elapsed time formatting
 // =========================================
@@ -1810,15 +1809,15 @@ function drawDeviations() {
     $("title").textContent =
         "Percentage above baseline";
 
-   // Explain percentage deviation and combined session timing
+    // Explain percentage deviation and combined session timing
 
-$("description").textContent =
+    $("description").textContent =
 
-    "Displays the percentage difference between each recorded " +
-    "RMS reading and its corresponding baseline across all " +
-    "recording sessions. Each session begins at zero elapsed time. " +
-    "Positive values represent readings above baseline, while " +
-    "negative values represent readings below baseline.";
+        "Displays the percentage difference between each recorded " +
+        "RMS reading and its corresponding baseline across all " +
+        "recording sessions. Each session begins at zero elapsed time. " +
+        "Positive values represent readings above baseline, while " +
+        "negative values represent readings below baseline.";
 
     $("unit").textContent =
         "RMS change from baseline (%)";
@@ -2120,196 +2119,143 @@ $("description").textContent =
 
     label(
 
-        52,
+        width / 2,
 
-        y(p) + 4,
+        316,
 
-        p + "%",
-
-        "end"
+        "Elapsed since each session started"
 
     );
 
-}
+
+    // =====================================
+    // Draw microphone readings
+    // =====================================
+
+    const points = [];
+
+    const stats = [];
+
+    for (const mic of microphones) {
+
+        const series = rows.filter(
+
+            r => r.sensor_id === mic.id
+
+        );
+
+        if (!series.length) {
+            continue;
+        }
+
+        let low = Infinity;
+
+        let high = -Infinity;
+
+        let sum = 0;
 
 
-// =====================================
-// Draw horizontal elapsed time scale
-// =====================================
+        for (const row of series) {
 
+            const px = x(row.elapsed_seconds);
 
+            const py = y(row.percent);
 
-if (duration) {
+            // Transparency allows overlapping readings
+            // to indicate areas of greater concentration
+            const style = {
 
-    label(
+                fill: mic.color,
 
-        x(duration),
+                "fill-opacity": 0.48
 
-        287,
+            };
 
-        elapsedLabel(duration),
+            // Preserve existing microphone marker shapes
+            const marker = mic.id === "mic_a0"
 
-        "end"
+                ? svg("circle", {
 
-    );
+                    cx: px,
 
-}
+                    cy: py,
 
-// Include midpoint on wider displays
-if (width > 480 && duration > 1) {
+                    r: 2.5,
 
-    const middle = Math.round(duration / 2);
+                    ...style
 
-    label(
+                })
 
-        x(middle),
+                : svg("polygon", {
 
-        287,
+                    points: `${px},${py - 3} ${px + 3},${py + 2} ${px - 3},${py + 2}`,
 
-        elapsedLabel(middle)
+                    ...style
 
-    );
+                });
 
-}
+            // Retain reading information for hover effects
+            points.push({
 
-label(
+                marker,
 
-    width / 2,
+                row,
 
-    316,
+                x: px,
 
-    "Elapsed since each session started"
+                y: py,
 
-);
+                mic: mic.name,
 
+                color: mic.color,
 
-// =====================================
-// Draw microphone readings
-// =====================================
-
-const points = [];
-
-const stats = [];
-
-for (const mic of microphones) {
-
-    const series = rows.filter(
-
-        r => r.sensor_id === mic.id
-
-    );
-
-    if (!series.length) {
-        continue;
-    }
-
-    let low = Infinity;
-
-    let high = -Infinity;
-
-    let sum = 0;
-
-
-    for (const row of series) {
-
-        const px = x(row.elapsed_seconds);
-
-        const py = y(row.percent);
-
-        // Transparency allows overlapping readings
-        // to indicate areas of greater concentration
-        const style = {
-
-            fill: mic.color,
-
-            "fill-opacity": 0.48
-
-        };
-
-        // Preserve existing microphone marker shapes
-        const marker = mic.id === "mic_a0"
-
-            ? svg("circle", {
-
-                cx: px,
-
-                cy: py,
-
-                r: 2.5,
-
-                ...style
-
-            })
-
-            : svg("polygon", {
-
-                points: `${px},${py - 3} ${px + 3},${py + 2} ${px - 3},${py + 2}`,
-
-                ...style
+                value: row.rms_adc
 
             });
 
-        // Retain reading information for hover effects
-        points.push({
+            // Calculate percentage statistics
+            low = Math.min(low, row.percent);
 
-            marker,
+            high = Math.max(high, row.percent);
 
-            row,
+            sum += row.percent;
 
-            x: px,
+        }
 
-            y: py,
+        // Store statistics for each microphone
+        stats.push([
 
-            mic: mic.name,
+            mic.name,
 
-            color: mic.color,
+            percentLabel(low),
 
-            value: row.rms_adc
+            percentLabel(sum / series.length),
 
-        });
+            percentLabel(high)
 
-        // Calculate percentage statistics
-        low = Math.min(low, row.percent);
-
-        high = Math.max(high, row.percent);
-
-        sum += row.percent;
+        ]);
 
     }
 
-    // Store statistics for each microphone
-    stats.push([
+    // Enable existing tooltip functionality
+    enableReadingHover(points);
 
-        mic.name,
+    // Display numerical percentage statistics
+    table(
 
-        percentLabel(low),
+        "Percentage change across all readings",
 
-        percentLabel(sum / series.length),
+        [
+            "Mic",
+            "Lowest",
+            "Average",
+            "Highest"
+        ],
 
-        percentLabel(high)
+        stats
 
-    ]);
-
+    );
 }
-
-// Enable existing tooltip functionality
-enableReadingHover(points);
-
-// Display numerical percentage statistics
-table(
-
-    "Percentage change across all readings",
-
-    [
-        "Mic",
-        "Lowest",
-        "Average",
-        "Highest"
-    ],
-
-    stats
-
-);
 
 
 // =========================================
