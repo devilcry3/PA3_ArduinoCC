@@ -487,3 +487,47 @@ tbody tr:last-child td {
     }
 
 }
+
+/* =========================================
+   Interactive graph zoom controls
+========================================= */
+
+#zoomTools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+#zoomHint {
+    font-size: 14px;
+    color: #435860;
+}
+
+#resetZoom {
+    padding: 5px 12px;
+    border: 1px solid #97abba;
+    border-radius: 6px;
+    background: white;
+}
+
+
+/* Indicate that the graph supports selection */
+
+[data-view="timeline"] #plot,
+[data-view="deviation"] #plot {
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+}
+
+/* Graph description readability */
+
+#description {
+    max-width: 95ch;
+    font-size: 15px;
+    line-height: 1.55;
+    margin-top: 8px;
+    margin-bottom: 16px;
+}

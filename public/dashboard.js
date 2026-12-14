@@ -281,6 +281,9 @@ function reportInput(id) {
 
 async function loadTimeline() {
 
+    // Clear previous zoom when retrieving a new dataset
+    zoom = null;
+
     const currentRequest = ++requestNumber;
 
     timeline = null;
@@ -432,7 +435,11 @@ function label(x, y, text, anchor = "middle") {
 
 function table(caption, headers, rows) {
 
-    $("caption").textContent = caption;
+    // Identify when statistics represent a zoomed selection
+
+    $("caption").textContent =
+
+        (zoom ? "Zoomed selection · " : "") + caption;
 
     $("head").replaceChildren();
 
@@ -1007,38 +1014,38 @@ function enableReadingHover(points) {
         }
 
         // Build two-line tooltip with microphone, RMS and X-axis value
-// Display percentage information for the combined graph
-if (view === "deviation") {
+        // Display percentage information for the combined graph
+        if (view === "deviation") {
 
-    tip.replaceChildren(
+            tip.replaceChildren(
 
-        active.mic + " · " + percentLabel(row.percent),
+                active.mic + " · " + percentLabel(row.percent),
 
-        document.createElement("br"),
+                document.createElement("br"),
 
-        "Elapsed " + elapsedLabel(row.elapsed_seconds),
+                "Elapsed " + elapsedLabel(row.elapsed_seconds),
 
-        document.createElement("br"),
+                document.createElement("br"),
 
-        localDate(row.recorded_at)
+                localDate(row.recorded_at)
 
-    );
+            );
 
-} else {
+        } else {
 
-    // Preserve original two-line timeline tooltip
-    // with microphone, RMS and X-axis value
-    tip.replaceChildren(
+            // Preserve original two-line timeline tooltip
+            // with microphone, RMS and X-axis value
+            tip.replaceChildren(
 
-        active.mic + " · RMS " + rms(active.value),
+                active.mic + " · RMS " + rms(active.value),
 
-        document.createElement("br"),
+                document.createElement("br"),
 
-        xLabel
+                xLabel
 
-    );
+            );
 
-}
+        }
 
         // Match tooltip color to the selected microphone
         tip.style.backgroundColor = active.color;
@@ -1081,6 +1088,9 @@ if (view === "deviation") {
 
     plot.onpointerleave = plot.onpointercancel = hide;
 
+    // Integrate zoom selection with existing hover functionality
+    enableZoom(points, show, hide);
+
 }
 
 
@@ -1090,7 +1100,14 @@ if (view === "deviation") {
 
 function drawTimeline() {
 
-    const rows = timeline.readings;
+    // Use zoomed readings when a selection exists
+    // Otherwise display all readings returned by the query
+
+    const rows = zoom
+
+        ? timeline.readings.filter(r => zoom.has(r))
+
+        : timeline.readings;
 
     // Count unique reports independently from readings
     const reports = new Set(
@@ -1336,6 +1353,17 @@ function drawTimeline() {
 
 function render() {
 
+    // Display zoom controls only on interactive graphs
+
+    $("zoomTools").hidden =
+
+        view !== "timeline" && view !== "deviation";
+
+
+    // Clear the previous graph's selection event
+
+    $("plot").onpointerup = null;
+
     const dynamic = view === "timeline";
 
     const changes = view === "changes";
@@ -1376,16 +1404,45 @@ function render() {
 
             : "Average baseline by session";
 
+    // =========================================
     // Update graph description
-    $("description").textContent = dynamic
+    // =========================================
 
-        ? "Steps show the baseline. Hover over a marker or tap it for the exact RMS reading."
+    if (dynamic) {
 
-        : changes
+        // Timeline visualization description
 
-            ? "Each bar counts the baseline adjustments recorded by one microphone."
+        $("description").textContent =
 
-            : "Each pair of bars compares the two microphones during the same recording.";
+            "Displays individual sound readings from the selected " +
+            "recording session. The stepped lines represent each " +
+            "microphone's established baseline, while the circles " +
+            "and triangles represent individual RMS readings. " +
+            "Hover over a reading to view its recorded value.";
+
+    } else if (changes) {
+
+        // Baseline adjustment visualization description
+
+        $("description").textContent =
+
+            "Displays the number of automatic baseline adjustments " +
+            "recorded by each microphone during each recording session. " +
+            "The initial baseline established during startup is excluded " +
+            "from the adjustment count.";
+
+    } else {
+
+        // Average baseline visualization description
+
+        $("description").textContent =
+
+            "Displays the average established baseline for each " +
+            "microphone throughout each recording session. Each pair " +
+            "of bars represents a separate session, with values measured " +
+            "in root mean square (RMS) ADC counts.";
+
+    }
 
     // Update measurement units
     $("unit").textContent = changes
@@ -1469,6 +1526,8 @@ function render() {
 // =========================================
 
 function selectView(id) {
+    // Clear zoom when switching visualization tabs
+    zoom = null;
 
     view = id;
 
@@ -1574,11 +1633,15 @@ export function initDashboard() {
 
     }
 
-    // Changing the horizontal axis only redraws
+    // Changing the horizontal axis resets zoom and redraws
     // the existing data without another SQL query
-    $("axis").onchange = render;
-    // Redraw percentage graph using selected microphone
-$("deviationSensor").onchange = render;
+
+    $("axis").onchange = resetZoom;
+
+
+    // Reset zoom when changing the percentage graph microphone
+
+    $("deviationSensor").onchange = resetZoom;
 
     // Retrieve readings when Apply filters is pressed
     $("controls").onsubmit = event => {
@@ -1728,9 +1791,14 @@ function drawDeviations() {
     const sensor = $("deviationSensor").value;
 
     // Filter cached readings by microphone
-    const rows = deviationRows.filter(
+    // Filter cached readings by microphone
+    // and restrict results to any active zoom selection
 
-        r => sensor === "both" || r.sensor_id === sensor
+    const rows = deviationRows.filter(r =>
+
+        (sensor === "both" || r.sensor_id === sensor) &&
+
+        (!zoom || zoom.has(r))
 
     );
 
@@ -1742,9 +1810,15 @@ function drawDeviations() {
     $("title").textContent =
         "Percentage above baseline";
 
-    $("description").textContent =
-        "All sessions start at zero elapsed time. " +
-        "Negative values are below baseline.";
+   // Explain percentage deviation and combined session timing
+
+$("description").textContent =
+
+    "Displays the percentage difference between each recorded " +
+    "RMS reading and its corresponding baseline across all " +
+    "recording sessions. Each session begins at zero elapsed time. " +
+    "Positive values represent readings above baseline, while " +
+    "negative values represent readings below baseline.";
 
     $("unit").textContent =
         "RMS change from baseline (%)";
@@ -1806,7 +1880,21 @@ function drawDeviations() {
     // Use all readings to maintain consistent graph scales
     // when switching between microphones
 
-    const duration = deviationRows.reduce(
+
+
+    // =========================================
+    // Calculate horizontal and vertical scales
+    // =========================================
+
+    // Maintain consistent microphone scales when fully zoomed out
+    // Recalculate boundaries when a zoom selection exists
+
+    const source = zoom ? rows : deviationRows;
+
+
+    // Determine maximum elapsed time
+
+    const end = source.reduce(
 
         (n, r) => Math.max(n, r.elapsed_seconds),
 
@@ -1814,15 +1902,51 @@ function drawDeviations() {
 
     );
 
-    const peak = deviationRows.reduce(
+
+    // Determine minimum elapsed time without resetting
+    // the original elapsed session values
+
+    const start = zoom
+
+        ? rows.reduce(
+
+            (n, r) => Math.min(n, r.elapsed_seconds),
+
+            end
+
+        )
+
+        : 0;
+
+
+    // Determine highest percentage deviation
+
+    const peak = source.reduce(
 
         (n, r) => Math.max(n, r.percent),
 
-        0
+        -Infinity
 
     );
 
+
+    // Determine lowest percentage deviation
+
+    const low = zoom
+
+        ? rows.reduce(
+
+            (n, r) => Math.min(n, r.percent),
+
+            Infinity
+
+        )
+
+        : -100;
+
+
     // Calculate vertical increments
+
     const step = Math.max(
 
         25,
@@ -1831,32 +1955,58 @@ function drawDeviations() {
 
     );
 
-    const top = step * 4;
+
+    // Provide additional space around zoomed readings
+
+    const pad = Math.max(
+
+        0.1,
+
+        (peak - low) * 0.07
+
+    );
+
+    const bottom = zoom ? low - pad : -100;
+
+    const top = zoom ? peak + pad : step * 4;
+
 
     // Convert elapsed time into horizontal coordinates
-    const x = t =>
-        64 + (width - 82) * t / (duration || 1);
+
+    const x = t => start === end
+
+        ? width / 2
+
+        : 64 + (width - 82) * (t - start) / (end - start);
+
 
     // Convert percentage into vertical coordinates
-    // Minimum possible deviation is negative 100 percent
+
     const y = p =>
-        263 - (p + 100) * 240 / (top + 100);
+
+        263 - (p - bottom) * 240 / (top - bottom);
 
 
-    // =====================================
+    // =========================================
     // Draw vertical percentage scale
-    // =====================================
+    // =========================================
 
-    for (const p of [
+    // Generate smaller increments for zoomed selections
 
-        -100,
-        0,
-        step,
-        2 * step,
-        3 * step,
-        top
+    const ticks = zoom
 
-    ]) {
+        ? Array.from(
+
+            { length: 5 },
+
+            (_, i) => bottom + i * (top - bottom) / 4
+
+        )
+
+        : [-100, 0, step, 2 * step, 3 * step, top];
+
+
+    for (const p of ticks) {
 
         svg("line", {
 
@@ -1868,10 +2018,7 @@ function drawDeviations() {
 
             y2: y(p),
 
-            // Emphasize the established baseline
-            stroke: p === 0 ? "#172d37" : "#dce2df",
-
-            "stroke-width": p === 0 ? 2 : 1
+            stroke: "#dce2df"
 
         });
 
@@ -1881,7 +2028,7 @@ function drawDeviations() {
 
             y(p) + 4,
 
-            p + "%",
+            Number(p.toFixed(2)) + "%",
 
             "end"
 
@@ -1890,31 +2037,57 @@ function drawDeviations() {
     }
 
 
-    // =====================================
+    // Emphasize the established baseline when visible
+
+    if (bottom <= 0 && top >= 0) {
+
+        svg("line", {
+
+            x1: 58,
+
+            x2: width - 12,
+
+            y1: y(0),
+
+            y2: y(0),
+
+            stroke: "#172d37",
+
+            "stroke-width": 2
+
+        });
+
+    }
+
+
+    // =========================================
     // Draw horizontal elapsed time scale
-    // =====================================
+    // =========================================
+
+    // Preserve original elapsed time after zooming
 
     label(
 
-        x(0),
+        x(start),
 
         287,
 
-        "00:00:00",
+        elapsedLabel(start),
 
-        "start"
+        start === end ? "middle" : "start"
 
     );
 
-    if (duration) {
+
+    if (end > start) {
 
         label(
 
-            x(duration),
+            x(end),
 
             287,
 
-            elapsedLabel(duration),
+            elapsedLabel(end),
 
             "end"
 
@@ -1922,10 +2095,16 @@ function drawDeviations() {
 
     }
 
-    // Include midpoint on wider displays
-    if (width > 480 && duration > 1) {
 
-        const middle = Math.round(duration / 2);
+    // Include midpoint on wider displays
+
+    if (width > 480 && end - start > 1) {
+
+        const middle = Math.round(
+
+            (start + end) / 2
+
+        );
 
         label(
 
@@ -1941,141 +2120,466 @@ function drawDeviations() {
 
     label(
 
-        width / 2,
+        52,
 
-        316,
+        y(p) + 4,
 
-        "Elapsed since each session started"
+        p + "%",
+
+        "end"
 
     );
 
-
-    // =====================================
-    // Draw microphone readings
-    // =====================================
-
-    const points = [];
-
-    const stats = [];
-
-    for (const mic of microphones) {
-
-        const series = rows.filter(
-
-            r => r.sensor_id === mic.id
-
-        );
-
-        if (!series.length) {
-            continue;
-        }
-
-        let low = Infinity;
-
-        let high = -Infinity;
-
-        let sum = 0;
+}
 
 
-        for (const row of series) {
+// =====================================
+// Draw horizontal elapsed time scale
+// =====================================
 
-            const px = x(row.elapsed_seconds);
+label(
 
-            const py = y(row.percent);
+    x(0),
 
-            // Transparency allows overlapping readings
-            // to indicate areas of greater concentration
-            const style = {
+    287,
 
-                fill: mic.color,
+    "00:00:00",
 
-                "fill-opacity": 0.48
+    "start"
 
-            };
+);
 
-            // Preserve existing microphone marker shapes
-            const marker = mic.id === "mic_a0"
+if (duration) {
 
-                ? svg("circle", {
+    label(
 
-                    cx: px,
+        x(duration),
 
-                    cy: py,
+        287,
 
-                    r: 2.5,
+        elapsedLabel(duration),
 
-                    ...style
+        "end"
 
-                })
+    );
 
-                : svg("polygon", {
+}
 
-                    points: `${px},${py - 3} ${px + 3},${py + 2} ${px - 3},${py + 2}`,
+// Include midpoint on wider displays
+if (width > 480 && duration > 1) {
 
-                    ...style
+    const middle = Math.round(duration / 2);
 
-                });
+    label(
 
-            // Retain reading information for hover effects
-            points.push({
+        x(middle),
 
-                marker,
+        287,
 
-                row,
+        elapsedLabel(middle)
 
-                x: px,
+    );
 
-                y: py,
+}
 
-                mic: mic.name,
+label(
 
-                color: mic.color,
+    width / 2,
 
-                value: row.rms_adc
+    316,
+
+    "Elapsed since each session started"
+
+);
+
+
+// =====================================
+// Draw microphone readings
+// =====================================
+
+const points = [];
+
+const stats = [];
+
+for (const mic of microphones) {
+
+    const series = rows.filter(
+
+        r => r.sensor_id === mic.id
+
+    );
+
+    if (!series.length) {
+        continue;
+    }
+
+    let low = Infinity;
+
+    let high = -Infinity;
+
+    let sum = 0;
+
+
+    for (const row of series) {
+
+        const px = x(row.elapsed_seconds);
+
+        const py = y(row.percent);
+
+        // Transparency allows overlapping readings
+        // to indicate areas of greater concentration
+        const style = {
+
+            fill: mic.color,
+
+            "fill-opacity": 0.48
+
+        };
+
+        // Preserve existing microphone marker shapes
+        const marker = mic.id === "mic_a0"
+
+            ? svg("circle", {
+
+                cx: px,
+
+                cy: py,
+
+                r: 2.5,
+
+                ...style
+
+            })
+
+            : svg("polygon", {
+
+                points: `${px},${py - 3} ${px + 3},${py + 2} ${px - 3},${py + 2}`,
+
+                ...style
 
             });
 
-            // Calculate percentage statistics
-            low = Math.min(low, row.percent);
+        // Retain reading information for hover effects
+        points.push({
 
-            high = Math.max(high, row.percent);
+            marker,
 
-            sum += row.percent;
+            row,
 
-        }
+            x: px,
 
-        // Store statistics for each microphone
-        stats.push([
+            y: py,
 
-            mic.name,
+            mic: mic.name,
 
-            percentLabel(low),
+            color: mic.color,
 
-            percentLabel(sum / series.length),
+            value: row.rms_adc
 
-            percentLabel(high)
+        });
 
-        ]);
+        // Calculate percentage statistics
+        low = Math.min(low, row.percent);
+
+        high = Math.max(high, row.percent);
+
+        sum += row.percent;
 
     }
 
-    // Enable existing tooltip functionality
-    enableReadingHover(points);
+    // Store statistics for each microphone
+    stats.push([
 
-    // Display numerical percentage statistics
-    table(
+        mic.name,
 
-        "Percentage change across all readings",
+        percentLabel(low),
 
-        [
-            "Mic",
-            "Lowest",
-            "Average",
-            "Highest"
-        ],
+        percentLabel(sum / series.length),
 
-        stats
+        percentLabel(high)
 
-    );
+    ]);
+
+}
+
+// Enable existing tooltip functionality
+enableReadingHover(points);
+
+// Display numerical percentage statistics
+table(
+
+    "Percentage change across all readings",
+
+    [
+        "Mic",
+        "Lowest",
+        "Average",
+        "Highest"
+    ],
+
+    stats
+
+);
+
+
+// =========================================
+// Shared graph zoom functionality
+// =========================================
+
+// Store references to selected readings
+// instead of requesting additional database information
+
+let zoom = null;
+
+
+// Restore the original graph selection
+
+function resetZoom() {
+
+    zoom = null;
+
+    render();
+
+}
+
+
+// =========================================
+// Enable mouse and touch zoom selection
+// =========================================
+
+function enableZoom(points, show, hide) {
+
+    const plot = $("plot");
+
+    const percent = view === "deviation";
+
+    const hint = $("zoomHint");
+
+    // Configure reset button
+    $("resetZoom").disabled = !zoom;
+
+    $("resetZoom").onclick = resetZoom;
+
+    // Provide instructions for the selected graph
+    hint.textContent = percent
+
+        ? "Drag a box around readings to zoom."
+
+        : "Drag left or right to zoom into a time or report range.";
+
+
+    // Convert browser coordinates into SVG coordinates
+
+    const position = event =>
+
+        new DOMPoint(
+
+            event.clientX,
+
+            event.clientY
+
+        ).matrixTransform(
+
+            plot.getScreenCTM().inverse()
+
+        );
+
+
+    let start = null;
+
+    let box;
+
+
+    // =====================================
+    // Calculate selection boundaries
+    // =====================================
+
+    function bounds(event) {
+
+        const end = position(event);
+
+        return {
+
+            x: Math.min(start.x, end.x),
+
+            // Timeline selects the full vertical graph
+            // Percentage graph allows vertical selection
+
+            y: percent
+                ? Math.min(start.y, end.y)
+                : 18,
+
+            width: Math.abs(start.x - end.x),
+
+            height: percent
+                ? Math.abs(start.y - end.y)
+                : 229
+
+        };
+
+    }
+
+
+    // =====================================
+    // Begin selection
+    // =====================================
+
+    plot.onpointerdown = event => {
+
+        // Ignore secondary mouse buttons and additional touches
+        if (!event.isPrimary || event.button !== 0) {
+            return;
+        }
+
+        start = position(event);
+
+        plot.setPointerCapture(event.pointerId);
+
+        // Create translucent selection rectangle
+        box = svg("rect", {
+
+            fill: "#176fa5",
+
+            "fill-opacity": 0.16,
+
+            stroke: "#176fa5",
+
+            "pointer-events": "none"
+
+        });
+
+        // Preserve normal tooltip functionality
+        show(event);
+
+    };
+
+
+    // =====================================
+    // Update selection while dragging
+    // =====================================
+
+    plot.onpointermove = event => {
+
+        if (!event.isPrimary) {
+            return;
+        }
+
+        // Display ordinary hover tooltip when not dragging
+        if (!start) {
+            return show(event);
+        }
+
+        const area = bounds(event);
+
+        // Ignore very small movements
+        if (
+
+            area.width < 5 ||
+
+            (percent && area.height < 5)
+
+        ) {
+            return;
+        }
+
+        // Hide tooltip during selection
+        hide();
+
+        // Update rectangle dimensions
+        for (const [key, value] of Object.entries(area)) {
+
+            box.setAttribute(key, value);
+
+        }
+
+    };
+
+
+    // =====================================
+    // Complete zoom selection
+    // =====================================
+
+    plot.onpointerup = event => {
+
+        if (!start || !event.isPrimary) {
+            return;
+        }
+
+        const area = bounds(event);
+
+        start = null;
+
+        box.remove();
+
+        // Preserve normal clicking and tapping
+        if (
+
+            area.width < 6 ||
+
+            (percent && area.height < 6)
+
+        ) {
+            return show(event);
+        }
+
+        // Determine which markers fall within the selection
+        const selected = points.filter(p =>
+
+            p.x >= area.x &&
+
+            p.x <= area.x + area.width &&
+
+            (
+
+                !percent ||
+
+                (
+
+                    p.y >= area.y &&
+
+                    p.y <= area.y + area.height
+
+                )
+
+            )
+
+        );
+
+        // Prevent replacing the graph with an empty selection
+        if (!selected.length) {
+
+            hint.textContent =
+                "No markers in that area. Try a wider selection.";
+
+            return;
+
+        }
+
+        // Store selected database row references
+        zoom = new Set(
+
+            selected.map(p => p.row)
+
+        );
+
+        // Redraw graph with selected information
+        render();
+
+    };
+
+
+    // =====================================
+    // Handle interrupted selections
+    // =====================================
+
+    plot.onpointercancel = () => {
+
+        start = null;
+
+        box?.remove();
+
+        hide();
+
+    };
 
 }
