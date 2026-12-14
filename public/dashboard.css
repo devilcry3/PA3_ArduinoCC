@@ -454,3 +454,36 @@ tbody tr:last-child td {
     }
 
 }
+
+/* =========================================
+   Percentage deviation visualization
+========================================= */
+
+[data-view="deviation"] {
+    --paper: #efe9f7;
+    --accent: #715294;
+}
+
+#deviationControl {
+    max-width: 210px;
+    margin-top: 14px;
+}
+
+
+/* Make room for four tabs on smaller screens */
+
+@media (max-width: 600px) {
+
+    [role="tablist"] {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    [role="tab"] {
+        font-size: 12px;
+        padding: 9px 2px;
+        overflow-wrap: anywhere;
+    }
+
+}

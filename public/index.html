@@ -4,13 +4,12 @@
 <head>
     <meta charset="utf-8">
 
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
-    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-    crossorigin="anonymous"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
 
     <link rel="stylesheet" href="./dashboard.css">
 </head>
@@ -30,9 +29,9 @@
 
             <svg class="wave" viewBox="0 0 114 48" aria-hidden="true">
 
-                <path d="M3 22v4M12 18v12M21 11v26M30 19v10M39 6v36M48 15v18M57 21v6"/>
+                <path d="M3 22v4M12 18v12M21 11v26M30 19v10M39 6v36M48 15v18M57 21v6" />
 
-                <path d="M66 13v22M75 3v42M84 17v14M93 11v26M102 20v8M111 22v4"/>
+                <path d="M66 13v22M75 3v42M84 17v14M93 11v26M102 20v8M111 22v4" />
 
             </svg>
 
@@ -51,6 +50,11 @@
 
             <button role="tab" id="timeline" aria-controls="panel">
                 Timeline
+            </button>
+
+            <!-- Compare readings against their established baselines -->
+            <button role="tab" id="deviation" aria-controls="panel">
+                Baseline %
             </button>
 
         </nav>
@@ -150,11 +154,7 @@
 
                         Number of reports
 
-                        <input id="limit"
-                            type="text"
-                            inputmode="numeric"
-                            required
-                            disabled>
+                        <input id="limit" type="text" inputmode="numeric" required disabled>
 
                     </label>
 
@@ -162,11 +162,7 @@
 
                         Start report
 
-                        <input id="startReport"
-                            type="text"
-                            inputmode="numeric"
-                            required
-                            disabled>
+                        <input id="startReport" type="text" inputmode="numeric" required disabled>
 
                     </label>
 
@@ -174,11 +170,7 @@
 
                         End report
 
-                        <input id="endReport"
-                            type="text"
-                            inputmode="numeric"
-                            required
-                            disabled>
+                        <input id="endReport" type="text" inputmode="numeric" required disabled>
 
                     </label>
 
@@ -196,6 +188,23 @@
                 </p>
 
             </form>
+
+            <!-- Independent microphone filter for the all-session graph -->
+            <label id="deviationControl" hidden>
+
+                Microphone
+
+                <select id="deviationSensor">
+
+                    <option value="both">Both</option>
+
+                    <option value="mic_a0">A0 only</option>
+
+                    <option value="mic_a5">A5 only</option>
+
+                </select>
+
+            </label>
 
             <!-- Validation and informational notifications -->
             <p id="notice" role="status" hidden></p>

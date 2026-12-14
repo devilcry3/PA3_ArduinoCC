@@ -984,73 +984,96 @@ function enableReadingHover(points) {
         );
 
         // Display the exact RMS reading
-// Display the exact RMS reading and selected horizontal value
-const axis = $("axis").value;
+        // Display the exact RMS reading and selected horizontal value
+        const axis = $("axis").value;
 
-const row = active.row;
+        const row = active.row;
 
-// Default horizontal axis information
-let xLabel = "Report " + row.report_number;
+        // Default horizontal axis information
+        let xLabel = "Report " + row.report_number;
 
-// Display elapsed time relative to session start
-if (axis === "elapsed_seconds") {
+        // Display elapsed time relative to session start
+        if (axis === "elapsed_seconds") {
 
-    xLabel = "Elapsed " + elapsedLabel(row.elapsed_seconds);
+            xLabel = "Elapsed " + elapsedLabel(row.elapsed_seconds);
+
+        }
+
+        // Display recorded date and local time
+        else if (axis === "recorded_at") {
+
+            xLabel = "Local " + localDate(row.recorded_at);
+
+        }
+
+        // Build two-line tooltip with microphone, RMS and X-axis value
+// Display percentage information for the combined graph
+if (view === "deviation") {
+
+    tip.replaceChildren(
+
+        active.mic + " · " + percentLabel(row.percent),
+
+        document.createElement("br"),
+
+        "Elapsed " + elapsedLabel(row.elapsed_seconds),
+
+        document.createElement("br"),
+
+        localDate(row.recorded_at)
+
+    );
+
+} else {
+
+    // Preserve original two-line timeline tooltip
+    // with microphone, RMS and X-axis value
+    tip.replaceChildren(
+
+        active.mic + " · RMS " + rms(active.value),
+
+        document.createElement("br"),
+
+        xLabel
+
+    );
 
 }
 
-// Display recorded date and local time
-else if (axis === "recorded_at") {
+        // Match tooltip color to the selected microphone
+        tip.style.backgroundColor = active.color;
 
-    xLabel = "Local " + localDate(row.recorded_at);
+        tip.hidden = false;
 
-}
+        // Prevent tooltip from extending beyond graph
+        const margin = tip.offsetWidth / 2 + 2;
 
-// Build two-line tooltip with microphone, RMS and X-axis value
-tip.replaceChildren(
+        const position = Math.max(
 
-    active.mic + " · RMS " + rms(active.value),
+            margin,
 
-    document.createElement("br"),
+            Math.min(
+                plot.clientWidth - margin,
+                active.x
+            )
 
-    xLabel
+        );
 
-);
+        // Calculate position using actual tooltip height
+        const above = active.y - tip.offsetHeight - 10;
 
-// Match tooltip color to the selected microphone
-tip.style.backgroundColor = active.color;
+        tip.style.left = position + "px";
 
-tip.hidden = false;
+        // Position below the marker if insufficient space exists above
+        tip.style.top = (
 
-// Prevent tooltip from extending beyond graph
-const margin = tip.offsetWidth / 2 + 2;
+            above >= 0
 
-const position = Math.max(
+                ? above
 
-    margin,
+                : active.y + 10
 
-    Math.min(
-        plot.clientWidth - margin,
-        active.x
-    )
-
-);
-
-// Calculate position using actual tooltip height
-const above = active.y - tip.offsetHeight - 10;
-
-tip.style.left = position + "px";
-
-// Position below the marker if insufficient space exists above
-tip.style.top = (
-
-    above >= 0
-
-        ? above
-
-        : active.y + 10
-
-) + "px";
+        ) + "px";
 
     }
 
@@ -1330,6 +1353,18 @@ function render() {
 
     $("viewport").scrollLeft = 0;
 
+    // Show microphone selection for the percentage graph
+    $("deviationControl").hidden = view !== "deviation";
+
+    // Render percentage deviation visualization
+    if (view === "deviation") {
+
+        drawDeviations();
+
+        return;
+
+    }
+
     // Update graph title
     $("title").textContent = dynamic
 
@@ -1542,6 +1577,8 @@ export function initDashboard() {
     // Changing the horizontal axis only redraws
     // the existing data without another SQL query
     $("axis").onchange = render;
+    // Redraw percentage graph using selected microphone
+$("deviationSensor").onchange = render;
 
     // Retrieve readings when Apply filters is pressed
     $("controls").onsubmit = event => {
@@ -1579,5 +1616,466 @@ export function initDashboard() {
     loadSummaries();
 
     loadSessions();
+
+}
+
+// =========================================
+// Percentage deviation visualization
+// =========================================
+
+let deviationRows = null;
+
+let deviationMessage = "Loading all recording sessions…";
+
+
+// =========================================
+// Retrieve readings from all sessions
+// =========================================
+
+async function loadDeviations() {
+
+    // Prevent duplicate requests during a redraw
+    deviationRows = [];
+
+    try {
+
+        // Reuse previously retrieved sessions when available
+        const list = sessions.length
+            ? sessions
+            : await fetchSessions();
+
+        const rows = [];
+
+        // Retrieve each session using the existing timeline endpoint
+        for (const session of list) {
+
+            const result = await fetchTimeline({
+
+                sessionId: session.session_id,
+                sensorId: "both",
+                mode: "all"
+
+            });
+
+            // Calculate deviation for each individual reading
+            for (const row of result.readings) {
+
+                const base = row.baseline_rms_adc;
+
+                // Prevent division by zero or invalid baselines
+                if (base <= 0 || !Number.isFinite(base)) {
+                    continue;
+                }
+
+                rows.push({
+
+                    // Preserve original database information
+                    ...row,
+
+                    // Calculate percentage above or below baseline
+                    percent: 100 * (row.rms_adc - base) / base
+
+                });
+
+            }
+
+        }
+
+        // Store results for subsequent graph updates
+        deviationRows = rows;
+
+        deviationMessage = "No readings with a valid baseline.";
+
+    } catch (error) {
+
+        deviationMessage =
+            "Unable to load all sessions. " + error.message;
+
+    }
+
+    // Prevent overwriting another selected visualization
+    if (view === "deviation") {
+        render();
+    }
+
+}
+
+
+// =========================================
+// Format positive and negative percentages
+// =========================================
+
+function percentLabel(value) {
+
+    return (value > 0 ? "+" : "") +
+        value.toFixed(2) +
+        "%";
+
+}
+
+
+// =========================================
+// Draw percentage deviation scatter plot
+// =========================================
+
+function drawDeviations() {
+
+    // Retrieve information when first opening this tab
+    if (deviationRows === null) {
+        loadDeviations();
+    }
+
+    const sensor = $("deviationSensor").value;
+
+    // Filter cached readings by microphone
+    const rows = deviationRows.filter(
+
+        r => sensor === "both" || r.sensor_id === sensor
+
+    );
+
+
+    // =====================================
+    // Configure graph information
+    // =====================================
+
+    $("title").textContent =
+        "Percentage above baseline";
+
+    $("description").textContent =
+        "All sessions start at zero elapsed time. " +
+        "Negative values are below baseline.";
+
+    $("unit").textContent =
+        "RMS change from baseline (%)";
+
+    // Hide timeline-specific controls
+    $("controls").hidden = true;
+
+    // Display applicable microphone legends
+    $("key0").hidden = sensor === "mic_a5";
+
+    $("key5").hidden = sensor === "mic_a0";
+
+    // Handle loading and unavailable data
+    $("notice").className = "info";
+
+    $("notice").textContent =
+        rows.length ? "" : deviationMessage;
+
+    $("notice").hidden = rows.length > 0;
+
+    $("chart").hidden =
+        $("results").hidden = !rows.length;
+
+    if (!rows.length) {
+        return;
+    }
+
+    $("count").textContent =
+        quantity(rows.length, "reading");
+
+
+    // =====================================
+    // Establish graph dimensions
+    // =====================================
+
+    const plot = $("plot");
+
+    plot.style.minWidth = "300px";
+
+    const width = Math.round(
+        plot.getBoundingClientRect().width
+    );
+
+    plot.setAttribute(
+        "viewBox",
+        "0 0 " + width + " 330"
+    );
+
+    plot.setAttribute(
+        "aria-label",
+        "RMS percentage above baseline by elapsed time"
+    );
+
+
+    // =====================================
+    // Calculate horizontal and vertical scales
+    // =====================================
+
+    // Use all readings to maintain consistent graph scales
+    // when switching between microphones
+
+    const duration = deviationRows.reduce(
+
+        (n, r) => Math.max(n, r.elapsed_seconds),
+
+        0
+
+    );
+
+    const peak = deviationRows.reduce(
+
+        (n, r) => Math.max(n, r.percent),
+
+        0
+
+    );
+
+    // Calculate vertical increments
+    const step = Math.max(
+
+        25,
+
+        Math.ceil(peak / 100) * 25
+
+    );
+
+    const top = step * 4;
+
+    // Convert elapsed time into horizontal coordinates
+    const x = t =>
+        64 + (width - 82) * t / (duration || 1);
+
+    // Convert percentage into vertical coordinates
+    // Minimum possible deviation is negative 100 percent
+    const y = p =>
+        263 - (p + 100) * 240 / (top + 100);
+
+
+    // =====================================
+    // Draw vertical percentage scale
+    // =====================================
+
+    for (const p of [
+
+        -100,
+        0,
+        step,
+        2 * step,
+        3 * step,
+        top
+
+    ]) {
+
+        svg("line", {
+
+            x1: 58,
+
+            x2: width - 12,
+
+            y1: y(p),
+
+            y2: y(p),
+
+            // Emphasize the established baseline
+            stroke: p === 0 ? "#172d37" : "#dce2df",
+
+            "stroke-width": p === 0 ? 2 : 1
+
+        });
+
+        label(
+
+            52,
+
+            y(p) + 4,
+
+            p + "%",
+
+            "end"
+
+        );
+
+    }
+
+
+    // =====================================
+    // Draw horizontal elapsed time scale
+    // =====================================
+
+    label(
+
+        x(0),
+
+        287,
+
+        "00:00:00",
+
+        "start"
+
+    );
+
+    if (duration) {
+
+        label(
+
+            x(duration),
+
+            287,
+
+            elapsedLabel(duration),
+
+            "end"
+
+        );
+
+    }
+
+    // Include midpoint on wider displays
+    if (width > 480 && duration > 1) {
+
+        const middle = Math.round(duration / 2);
+
+        label(
+
+            x(middle),
+
+            287,
+
+            elapsedLabel(middle)
+
+        );
+
+    }
+
+    label(
+
+        width / 2,
+
+        316,
+
+        "Elapsed since each session started"
+
+    );
+
+
+    // =====================================
+    // Draw microphone readings
+    // =====================================
+
+    const points = [];
+
+    const stats = [];
+
+    for (const mic of microphones) {
+
+        const series = rows.filter(
+
+            r => r.sensor_id === mic.id
+
+        );
+
+        if (!series.length) {
+            continue;
+        }
+
+        let low = Infinity;
+
+        let high = -Infinity;
+
+        let sum = 0;
+
+
+        for (const row of series) {
+
+            const px = x(row.elapsed_seconds);
+
+            const py = y(row.percent);
+
+            // Transparency allows overlapping readings
+            // to indicate areas of greater concentration
+            const style = {
+
+                fill: mic.color,
+
+                "fill-opacity": 0.48
+
+            };
+
+            // Preserve existing microphone marker shapes
+            const marker = mic.id === "mic_a0"
+
+                ? svg("circle", {
+
+                    cx: px,
+
+                    cy: py,
+
+                    r: 2.5,
+
+                    ...style
+
+                })
+
+                : svg("polygon", {
+
+                    points: `${px},${py - 3} ${px + 3},${py + 2} ${px - 3},${py + 2}`,
+
+                    ...style
+
+                });
+
+            // Retain reading information for hover effects
+            points.push({
+
+                marker,
+
+                row,
+
+                x: px,
+
+                y: py,
+
+                mic: mic.name,
+
+                color: mic.color,
+
+                value: row.rms_adc
+
+            });
+
+            // Calculate percentage statistics
+            low = Math.min(low, row.percent);
+
+            high = Math.max(high, row.percent);
+
+            sum += row.percent;
+
+        }
+
+        // Store statistics for each microphone
+        stats.push([
+
+            mic.name,
+
+            percentLabel(low),
+
+            percentLabel(sum / series.length),
+
+            percentLabel(high)
+
+        ]);
+
+    }
+
+    // Enable existing tooltip functionality
+    enableReadingHover(points);
+
+    // Display numerical percentage statistics
+    table(
+
+        "Percentage change across all readings",
+
+        [
+            "Mic",
+            "Lowest",
+            "Average",
+            "Highest"
+        ],
+
+        stats
+
+    );
 
 }
