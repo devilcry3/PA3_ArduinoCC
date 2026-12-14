@@ -1,223 +1,456 @@
+/* =========================================
+   General page layout
+========================================= */
+
 * {
-  box-sizing:border-box;
-}
-
-body {
-  margin:0;
-  color:#172d37;
-  background:#ecf0ed;
-  font:16px Inter,system-ui,sans-serif;
-}
-
-main {
-  max-width:1050px;
-  margin:36px auto;
-  padding:0 24px;
-}
-
-header,.row,.tools,.legend {
-  display:flex;
-  align-items:center;
-  gap:16px;
-  flex-wrap:wrap;
-}
-
-header,.row {
-  justify-content:space-between;
-}
-
-header {
-  margin-bottom:26px;
-}
-
-h1 {
-  font-family:Georgia,serif;
-  font-weight:500;
-  font-size:clamp(32px,5vw,51px);
-  letter-spacing:-.045em;
-  margin:3px 0;
-}
-
-small,label,.legend {
-  font-size:14px;
-}
-
-small {
-  font-weight:650;
-  color:#496268;
-}
-
-select,button {
-  font:inherit;
-  color:inherit;
-}
-
-select {
-  padding:7px 30px 7px 10px;
-  border:1px solid #9ba9a9;
-  border-radius:5px;
-  background:white;
-}
-
-label {
-  display:grid;
-  gap:4px;
-}
-
-button {
-  cursor:pointer;
-}
-
-[role=tablist] {
-  display:flex;
-  gap:4px;
-  align-items:flex-end;
-  overflow-x:auto;
-  padding:3px 3px 0;
-}
-
-[role=tab] {
-  border:1px solid #94a5a7;
-  border-radius:11px 16px 0 0;
-  background:#dbe2df;
-  padding:12px 18px;
-  font-weight:600;
-  white-space:nowrap;
-}
-
-[data-view=averages] {
-  --tab:#f7f0db;
-  --accent:#9a7126;
-}
-
-[data-view=changes] {
-  --tab:#e0f2ec;
-  --accent:#28765c;
-}
-
-[data-view=timeline] {
-  --tab:#e6edf9;
-  --accent:#4c6b9c;
-}
-
-[role=tab][aria-selected=true] {
-  background:var(--tab);
-  border-top:4px solid var(--accent);
-  padding-top:15px;
-  border-bottom-color:var(--tab);
-  position:relative;
-}
-
-.panel {
-  padding:clamp(14px,3vw,30px);
-  border:1px solid #94a5a7;
-  border-radius:0 10px 10px 10px;
-  background:var(--tab);
-}
-
-h2 {
-  font:500 clamp(24px,4vw,32px) Georgia,serif;
-  margin:0 0 5px;
-}
-
-p {
-  margin:0;
-  color:#435860;
-  line-height:1.5;
-}
-
-.tools {
-  margin:15px 0;
-}
-
-.legend {
-  gap:18px;
-  white-space:nowrap;
-  font-weight:600;
-}
-
-.blue {
-  color:#12669b;
-}
-
-.rust {
-  color:#aa4625;
-}
-
-.card {
-  background:#fffefa;
-  border:1px solid #bdc8c5;
-  border-radius:8px;
-  margin-top:18px;
-  padding:14px 18px;
-}
-
-svg {
-  width:100%;
-  display:block;
-}
-
-svg text {
-  font-family:Inter,system-ui,sans-serif;
-  fill:#43545b;
-}
-
-table {
-  border-collapse:collapse;
-  width:100%;
-  font-variant-numeric:tabular-nums;
-}
-
-th,td {
-  padding:9px 5px;
-  border-bottom:1px solid #dfe3df;
-  text-align:right;
-}
-
-th:first-child,td:first-child {
-  text-align:left;
-}
-
-caption {
-  text-align:left;
-  font-weight:650;
-  padding:0 0 8px;
-}
-
-.tablewrap {
-  overflow:auto;
-}
-
-.unit {
-  font-weight:600;
-  font-size:13px;
-}
-
-button:focus-visible,select:focus-visible {
-  outline:3px solid #172d37;
-  outline-offset:-4px;
+    box-sizing: border-box;
 }
 
 [hidden] {
-  display:none!important;
+    display: none !important;
 }
 
-@media(max-width:600px) {
-  main {
-    padding:0 10px;
-    margin:18px auto;
-  }
-  .panel {
-    padding:14px 10px;
-  }
-  [role=tab] {
-    font-size:14px;
-    padding:10px 11px;
-  }
-  .card {
-    padding:12px 8px;
-  }
-  .row {
-    gap:8px;
-  }
+body {
+    margin: 0;
+    color: #172d37;
+    background: #edf1ef;
+    font: 16px/1.45 system-ui, sans-serif;
+}
+
+main {
+    max-width: 1120px;
+    margin: 32px auto;
+    padding: 0 24px;
+}
+
+header,
+.heading,
+.selection,
+.legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+}
+
+header {
+    margin-bottom: 22px;
+}
+
+small,
+.unit,
+caption {
+    font-weight: 650;
+}
+
+small {
+    font-size: 14px;
+    color: #47636b;
+}
+
+h1,
+h2 {
+    font-family: Georgia, serif;
+    letter-spacing: -.03em;
+    font-weight: 500;
+}
+
+h1 {
+    margin: 3px 0 0;
+    font-size: clamp(32px, 5vw, 50px);
+}
+
+h2 {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 31px);
+}
+
+p {
+    color: #435860;
+    margin: 5px 0 0;
+}
+
+
+/* =========================================
+   Header waveform graphic
+========================================= */
+
+.wave {
+    width: 110px;
+    stroke: #176fa5;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.wave path + path {
+    stroke: #b44e2b;
+}
+
+
+/* =========================================
+   Visualization tab colors
+========================================= */
+
+[data-view=averages] {
+    --paper: #fbf4dc;
+    --accent: #946b16;
+}
+
+[data-view=changes] {
+    --paper: #e2f2e9;
+    --accent: #267556;
+}
+
+[data-view=timeline] {
+    --paper: #e5eff9;
+    --accent: #275e91;
+}
+
+
+/* =========================================
+   Navigation tabs
+========================================= */
+
+[role=tablist] {
+    display: flex;
+    gap: 4px;
+    align-items: end;
+}
+
+button,
+select,
+input {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+[role=tab] {
+    border: 1px solid #93a4a9;
+    border-radius: 10px 10px 0 0;
+    background: #dfe7e6;
+    padding: 11px 17px;
+    font-weight: 600;
+}
+
+[role=tab][aria-selected=true] {
+    background: var(--paper);
+    border-top: 4px solid var(--accent);
+    padding-top: 14px;
+    border-bottom-color: var(--paper);
+    position: relative;
+}
+
+
+/* =========================================
+   Main visualization panel
+========================================= */
+
+.panel {
+    margin-top: -1px;
+    padding: clamp(16px, 3vw, 28px);
+    background: var(--paper);
+    border: 1px solid #93a4a9;
+    border-radius: 0 10px 10px 10px;
+}
+
+.legend {
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.blue {
+    color: #176fa5;
+}
+
+.rust {
+    color: #b44e2b;
+}
+
+
+/* =========================================
+   Timeline filters and inputs
+========================================= */
+
+form {
+    margin: 18px 0;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr 1.2fr 1.25fr;
+    gap: 12px;
+}
+
+label {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+select,
+input {
+    background: white;
+    border: 1px solid #97abba;
+    border-radius: 6px;
+    padding: 8px;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    font-weight: 400;
+}
+
+.selection {
+    margin-top: 12px;
+    align-items: end;
+    gap: 10px;
+}
+
+.selection label {
+    width: 145px;
+}
+
+#available {
+    margin: auto 0 10px;
+    flex: 1 1 210px;
+}
+
+#available,
+#rangeHint,
+#count {
+    font-size: 14px;
+    color: #385263;
+}
+
+#apply {
+    border: 0;
+    border-radius: 6px;
+    background: #21567f;
+    color: white;
+    font-weight: 600;
+    padding: 10px 20px;
+}
+
+:focus-visible {
+    outline: 3px solid #1f5989;
+    outline-offset: 2px;
+}
+
+
+/* =========================================
+   Notifications
+========================================= */
+
+#notice {
+    margin: 14px 0 0;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+#notice.info {
+    color: #173f62;
+    background: #fff;
+}
+
+#notice.warning {
+    color: #684607;
+    background: #fff2c7;
+}
+
+#notice.error {
+    color: #842a28;
+    background: #ffebe6;
+}
+
+
+/* =========================================
+   Graph and numerical results
+========================================= */
+
+.plot-card,
+.tablewrap {
+    background: #fff;
+    border: 1px solid #c2cece;
+    border-radius: 9px;
+    margin-top: 16px;
+    padding: 16px 18px;
+}
+
+.unit {
+    font-size: 14px;
+}
+
+#viewport {
+    position: relative;
+    overflow-x: auto;
+}
+
+#plot {
+    width: 100%;
+    display: block;
+}
+
+#plot text {
+    fill: #43545b;
+    font: 13px system-ui, sans-serif;
+}
+
+
+/* =========================================
+   Individual reading hover tooltip
+========================================= */
+
+#tip {
+    position: absolute;
+    transform: translateX(-50%);
+    border-radius: 5px;
+    padding: 3px 9px;
+    color: white;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+
+/* =========================================
+   Data tables
+========================================= */
+
+.tablewrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+caption {
+    caption-side: top;
+    color: #172d37;
+    padding: 0 0 8px;
+}
+
+th,
+td {
+    border-bottom: 1px solid #dfe3df;
+    padding: 8px;
+    text-align: right;
+}
+
+th {
+    font-size: 14px;
+    color: #45616c;
+}
+
+th:first-child,
+td:first-child,
+main:not([data-view=timeline]) :is(td, th):nth-child(2) {
+    text-align: left;
+}
+
+tbody tr:last-child td {
+    border: 0;
+}
+
+
+/* =========================================
+   Tablet responsiveness
+========================================= */
+
+@media(max-width: 860px) {
+
+    .filters {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .selection label {
+        flex: 1 1 36%;
+    }
+
+}
+
+
+/* =========================================
+   Mobile responsiveness
+========================================= */
+
+@media(max-width: 600px) {
+
+    main {
+        margin: 16px auto;
+        padding: 0 9px;
+    }
+
+    .panel {
+        padding: 14px 10px;
+    }
+
+    .wave {
+        display: none;
+    }
+
+    [role=tab] {
+        padding: 10px 5px;
+        font-size: 13px;
+        flex: 1 1 auto;
+        line-height: 1.2;
+    }
+
+    .plot-card,
+    .tablewrap {
+        padding: 12px 8px;
+    }
+
+    .filters {
+        gap: 10px;
+    }
+
+    .filters label:first-child,
+    .filters label:last-child {
+        grid-column: 1 / -1;
+    }
+
+    select,
+    input {
+        font-size: 16px;
+    }
+
+    #available {
+        margin: 4px 0;
+    }
+
+    #apply {
+        width: 100%;
+    }
+
+    #count,
+    th,
+    td {
+        font-size: 13px;
+    }
+
+    th,
+    td {
+        padding: 7px 3px;
+    }
+
+    td:nth-child(2) {
+        overflow-wrap: anywhere;
+    }
+
 }

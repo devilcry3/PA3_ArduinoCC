@@ -2,79 +2,253 @@
 <html lang="en">
 
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sound monitor · sample dashboard</title>
-  <link rel="stylesheet" href="./dashboard.css">
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
     integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
     crossorigin="anonymous"></script>
 
+    <link rel="stylesheet" href="./dashboard.css">
 </head>
 
 <body>
-  <main data-view="averages" id="desk">
-    <header>
-      <div>
-        <small>GIMM 340 / Arduino sound monitoring</small>
-        <h1>Recording sessions</h1>
-      </div>
-      <label>
-        Sample data
-        <select id="source">
-          <option value="full">Four simulated sessions</option>
-          <option value="one">One simulated sensor row</option>
-        </select>
-      </label>
-    </header>
 
-    <nav role="tablist" aria-label="Sound graphs">
-      <button role="tab" id="averages" aria-controls="panel">Average baseline</button>
-      <button role="tab" id="changes" aria-controls="panel">Baseline changes</button>
-      <button role="tab" id="timeline" aria-controls="panel">Timeline</button>
-    </nav>
+    <main id="desk" data-view="averages">
 
-    <section class="panel" role="tabpanel" id="panel" tabindex="0">
-      <div class="row">
-        <h2 id="title"></h2>
-        <div class="legend">
-          <span class="blue">● A0</span>
-          <span class="rust">▲ A5</span>
-        </div>
-      </div>
-      <p id="description"></p>
-      <div class="tools" id="controls" hidden>
-        <label>Recording session <select id="session"></select></label>
-        <label>
-          Report window
-          <select id="limit">
-            <option value="10">Last 10 reports</option>
-            <option value="25">Last 25 reports</option>
-            <option value="all" selected>All reports</option>
-          </select>
-        </label>
-      </div>
-      <div class="card">
-        <div class="unit" id="unit"></div>
-        <svg role="img" id="plot"></svg>
-        <p id="note"></p>
-      </div>
-      <div class="card tablewrap">
-        <table>
-          <caption id="caption"></caption>
-          <thead id="head"></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+        <!-- Dashboard header -->
+        <header>
 
-  <script type="module">
-    import { initDashboard } from "./dashboard.js";
-    initDashboard();
-  </script>
+            <div>
+                <small>GIMM 340 / Arduino sound monitoring</small>
+
+                <h1>Recording sessions</h1>
+            </div>
+
+            <svg class="wave" viewBox="0 0 114 48" aria-hidden="true">
+
+                <path d="M3 22v4M12 18v12M21 11v26M30 19v10M39 6v36M48 15v18M57 21v6"/>
+
+                <path d="M66 13v22M75 3v42M84 17v14M93 11v26M102 20v8M111 22v4"/>
+
+            </svg>
+
+        </header>
+
+        <!-- Graph selection tabs -->
+        <nav role="tablist" aria-label="Sound graphs">
+
+            <button role="tab" id="averages" aria-controls="panel">
+                Average baseline
+            </button>
+
+            <button role="tab" id="changes" aria-controls="panel">
+                Baseline changes
+            </button>
+
+            <button role="tab" id="timeline" aria-controls="panel">
+                Timeline
+            </button>
+
+        </nav>
+
+        <!-- Shared visualization panel -->
+        <section class="panel" role="tabpanel" id="panel" tabindex="0">
+
+            <div class="heading">
+
+                <h2 id="title"></h2>
+
+                <div class="legend">
+
+                    <span id="key0">
+                        <b class="blue">●</b> A0
+                    </span>
+
+                    <span id="key5">
+                        <b class="rust">▲</b> A5
+                    </span>
+
+                </div>
+
+            </div>
+
+            <p id="description"></p>
+
+            <!-- Timeline filter controls -->
+            <form id="controls" hidden>
+
+                <div class="filters">
+
+                    <label>
+                        Recording session
+
+                        <select id="session" required></select>
+                    </label>
+
+                    <label>
+                        Microphone
+
+                        <select id="sensor">
+
+                            <option value="both">Both</option>
+                            <option value="mic_a0">A0 only</option>
+                            <option value="mic_a5">A5 only</option>
+
+                        </select>
+                    </label>
+
+                    <label>
+                        Report selection
+
+                        <select id="mode">
+
+                            <option value="all">
+                                Entire session
+                            </option>
+
+                            <option value="recent">
+                                Most recent
+                            </option>
+
+                            <option value="range">
+                                Report range
+                            </option>
+
+                        </select>
+                    </label>
+
+                    <label>
+                        Horizontal axis
+
+                        <select id="axis">
+
+                            <option value="report_number">
+                                Report number
+                            </option>
+
+                            <option value="recorded_at">
+                                Recorded time
+                            </option>
+
+                            <option value="elapsed_seconds">
+                                Elapsed time
+                            </option>
+
+                        </select>
+                    </label>
+
+                </div>
+
+                <!-- Conditional filter inputs -->
+                <div class="selection">
+
+                    <label id="recentInput" hidden>
+
+                        Number of reports
+
+                        <input id="limit"
+                            type="text"
+                            inputmode="numeric"
+                            required
+                            disabled>
+
+                    </label>
+
+                    <label id="startInput" hidden>
+
+                        Start report
+
+                        <input id="startReport"
+                            type="text"
+                            inputmode="numeric"
+                            required
+                            disabled>
+
+                    </label>
+
+                    <label id="endInput" hidden>
+
+                        End report
+
+                        <input id="endReport"
+                            type="text"
+                            inputmode="numeric"
+                            required
+                            disabled>
+
+                    </label>
+
+                    <div id="available" aria-live="polite"></div>
+
+                    <button type="submit" id="apply" disabled>
+                        Apply filters
+                    </button>
+
+                </div>
+
+                <p id="rangeHint" hidden>
+                    Enter the larger number first to view reports
+                    from newest to oldest.
+                </p>
+
+            </form>
+
+            <!-- Validation and informational notifications -->
+            <p id="notice" role="status" hidden></p>
+
+            <!-- Visualization -->
+            <div class="plot-card" id="chart" hidden>
+
+                <div class="heading">
+
+                    <div class="unit" id="unit"></div>
+
+                    <div id="count"></div>
+
+                </div>
+
+                <div id="viewport">
+
+                    <svg role="img" id="plot"></svg>
+
+                    <div id="tip" hidden></div>
+
+                </div>
+
+            </div>
+
+            <!-- Numerical results table -->
+            <div class="tablewrap" id="results" hidden>
+
+                <table>
+
+                    <caption id="caption"></caption>
+
+                    <thead id="head"></thead>
+
+                    <tbody id="rows"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Initialize dashboard -->
+    <script type="module">
+
+        import { initDashboard } from "./dashboard.js";
+
+        initDashboard();
+
+    </script>
+
 </body>
 
 </html>
